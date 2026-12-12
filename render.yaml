@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: sentinellog
+    runtime: docker
+    plan: free
+    healthCheckPath: /up
