@@ -1,137 +1,117 @@
 # SentinelLog – Security Incident Register
 
-SentinelLog is a small web-based management system for an IT team to **record, view, update and delete security incidents**.
-It was built for **BICS 2306 Software Engineering (Sem 1, 2026/2027)** with **Laravel + MySQL**.
+SentinelLog is a web-based security incident management system for a small IT team to **record, view, update and delete security incidents**.
+It was built for **BICS 2306 Software Engineering (Semester 1, 2026/2027), Section 4, Group 8** using **Laravel, MySQL and custom CSS**.
 
-## Modules (4)
+**Live demo:** https://sentinellog-zpu2.onrender.com
+
+> The demo runs on Render's free tier. The first visit after a period of inactivity can take about one minute,
+> and the demo database is reset to the six sample incidents (and users are logged out) whenever the service restarts.
+
+## Modules
 
 | # | Module | What it does |
 |---|--------|--------------|
-| 1 | Authentication | Log in / log out. Two roles: **IT Staff** and **IT Team Lead** |
-| 2 | Incident Management (CRUD) | Record (Create), View list + details (Read), Update, Delete (Team Lead only) |
-| 3 | Search & Filter | Search by title / reference no. / asset; filter by status, severity, category |
-| 4 | Dashboard | Totals by status and severity, and a "needs attention" list of open High/Critical incidents |
+| 1 | Authentication | Log in / log out with a custom `AuthController`. Two roles: IT Staff and IT Team Lead. No public registration. |
+| 2 | Incident Management (CRUD) | Record (Create), view the register and details (Read), Update, and Delete (IT Team Lead only). |
+| 3 | Search & Filter | Search by title, reference number or affected asset; filter by status, severity and category; 10 incidents per page. |
+| 4 | Dashboard | Counts by status and severity, and a *Needs attention* list of up to five Open/Investigating High or Critical incidents. |
 
-## What is in this folder
+## Tech stack
 
-Only the files we wrote are here. They go **on top of** a fresh Laravel project. Setup step 3 tells you how.
+| Layer | Technology |
+|-------|------------|
+| Client | Web browser (Google Chrome) |
+| Frontend (View) | Laravel Blade templates, HTML5, custom CSS (`public/css/sentinellog.css`) – no CSS framework |
+| Backend (Controller + Model) | Laravel 13, PHP 8.3, Eloquent ORM, auth/guest middleware, CSRF protection |
+| Database | MySQL (run locally with Laragon); the Render demo uses its own database that is re-seeded on restart |
+| Hosting | Render (Docker) – see `Dockerfile`, `docker/start.sh` and `render.yaml` |
+
+## Main files we wrote
 
 ```
-app/Http/Controllers/AuthController.php
-app/Http/Controllers/DashboardController.php
-app/Http/Controllers/IncidentController.php
-app/Models/Category.php
-app/Models/Incident.php
-app/Models/User.php                 (replaces Laravel's default)
-database/migrations/2026_11_25_000001_add_role_to_users_table.php
-database/migrations/2026_11_25_000002_create_categories_table.php
-database/migrations/2026_11_25_000003_create_incidents_table.php
-database/seeders/DatabaseSeeder.php (replaces Laravel's default)
+app/Http/Controllers/AuthController.php        login / logout
+app/Http/Controllers/DashboardController.php   dashboard counts + Needs attention
+app/Http/Controllers/IncidentController.php    CRUD, validation, search & filter, Lead-only delete
+app/Models/User.php, Category.php, Incident.php  (Incident generates INC-YYYY-NNNN)
+database/migrations/2026_11_25_00000*_*.php      role column, categories, incidents
+database/seeders/DatabaseSeeder.php              2 demo accounts, 6 categories, 6 sample incidents
 public/css/sentinellog.css
-resources/views/...                 (layout, login, dashboard, incidents/*)
-routes/web.php                      (replaces Laravel's default)
-tests/Feature/RecordIncidentTest.php
+resources/views/layouts, auth, dashboard, incidents/*
+routes/web.php
+tests/Feature/RecordIncidentTest.php             automated tests (php artisan test)
 ```
 
-## Setup (Windows + XAMPP)
+## Run it locally (Windows + Laragon)
 
-### 1. Install the tools (each member)
-- **XAMPP**: you need Apache and MySQL. Choose a version whose PHP meets the requirement of the Laravel version you install. Check the "Server Requirements" on laravel.com/docs.
-- **Composer**: https://getcomposer.org. During setup, point it to `C:\xampp\php\php.exe`.
-- **Git**: https://git-scm.com
-- **VS Code**: optional, but recommended.
+1. Install **Laragon** (includes Apache, MySQL and PHP 8.3 or newer), **Composer** and **Git**.
+2. Start Laragon and click **Start All**.
+3. Open the Laragon terminal and clone the project into the `www` folder:
+   ```
+   cd C:\laragon\www
+   git clone https://github.com/kamaruladlan/sentinellog-live.git sentinellog
+   cd sentinellog
+   composer install
+   copy .env.example .env
+   php artisan key:generate
+   ```
+4. Create a MySQL database named **sentinellog** (Laragon → Database, or HeidiSQL) with collation `utf8mb4_unicode_ci`.
+5. Check the database settings in `.env` (Laragon's default MySQL user is `root` with an empty password):
+   ```
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=sentinellog
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+6. Build the tables with the sample data, then start the app:
+   ```
+   php artisan migrate --seed
+   php artisan serve
+   ```
+7. Open http://127.0.0.1:8000 in Google Chrome.
 
-In `C:\xampp\php\php.ini`, make sure these lines do **not** start with `;`:
-`extension=zip`, `extension=fileinfo`, `extension=pdo_mysql`, `extension=mbstring`, `extension=openssl`.
+## Demo accounts
 
-### 2. Create a fresh Laravel project
-```bash
-cd C:\xampp\htdocs
-composer create-project laravel/laravel sentinellog
+| Role | Name | Email | Password |
+|------|------|-------|----------|
+| IT Team Lead (can delete) | Aisyah | lead@sentinellog.test | password |
+| IT Staff | Hakim | staff@sentinellog.test | password |
+
+## Automated tests
+
 ```
-
-### 3. Copy our files in
-Copy every folder from this package (`app`, `database`, `public`, `resources`, `routes`, `tests`) into `C:\xampp\htdocs\sentinellog`.
-Choose **Replace** when Windows asks.
-
-### 4. Create the database
-1. Start **Apache** and **MySQL** in the XAMPP Control Panel.
-2. Open http://localhost/phpmyadmin.
-3. Create a new database named `sentinellog` with collation `utf8mb4_unicode_ci`.
-
-### 5. Point Laravel to MySQL
-Open `sentinellog\.env` and set:
-```
-APP_NAME=SentinelLog
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=sentinellog
-DB_USERNAME=root
-DB_PASSWORD=
-```
-Delete the `#` in front of these lines if there is one.
-
-### 6. Build the tables and sample data, then run
-```bash
-cd C:\xampp\htdocs\sentinellog
-php artisan migrate:fresh --seed
-php artisan serve
-```
-Open **http://127.0.0.1:8000** in Google Chrome.
-
-| Role | Email | Password |
-|------|-------|----------|
-| IT Team Lead (can delete) | lead@sentinellog.test | password |
-| IT Staff | staff@sentinellog.test | password |
-
-### 7. Run the automated tests (optional)
-```bash
 php artisan test
 ```
 
-## Team workflow with GitHub
+The feature tests in `tests/Feature/RecordIncidentTest.php` use an in-memory SQLite database (see `phpunit.xml`), so they do not touch your MySQL data.
 
-**The leader (once):**
-1. On github.com, click **New repository** and name it `sentinellog`. Leave "Add a README" unticked.
-2. Do steps 1–6 above on your own PC, then run this in the `sentinellog` folder:
-   ```bash
-   git init
-   git add .
-   git commit -m "SentinelLog prototype"
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/sentinellog.git
-   git push -u origin main
-   ```
-   Laravel's own `.gitignore` already keeps `.env` and `vendor/` out of the repository.
-3. On GitHub, open **Settings → Collaborators** and invite each member.
+## Business rules
 
-**Each member:**
-```bash
-cd C:\xampp\htdocs
-git clone https://github.com/<leader-username>/sentinellog.git
-cd sentinellog
-composer install
-copy .env.example .env
-php artisan key:generate
-```
-Next, edit `.env` as in step 5 and create the database as in step 4. Then run `php artisan migrate:fresh --seed` and `php artisan serve`.
+- **BR-01** Title (max. 150 characters), category, affected asset (max. 100 characters), severity, status, date detected and description are required.
+- **BR-02** Severity must be Low, Medium, High or Critical; status must be Open, Investigating, Resolved or Closed.
+- **BR-03** Date detected cannot be in the future.
+- **BR-04** Description must have 10 to 2,000 characters. Action taken is optional.
+- **BR-05** The reporter is the logged-in user, and the reference number (INC-YYYY-NNNN) is generated by the system.
+- Only the **IT Team Lead** can delete an incident (the Delete button is hidden from IT Staff and the server returns 403).
+- When a **Critical** incident is saved, the system shows: *“CRITICAL incident recorded. Please notify the IT Team Lead immediately.”*
 
-**Before you change anything**, run `git pull`. **After a change**, run `git add .`, then `git commit -m "what you changed"`, then `git push`.
+## Group 8
 
-## Business rules (used in the test cases)
-- Title: required, at most **150** characters.
-- Category, Severity (Low / Medium / High / Critical), Status (Open / Investigating / Resolved / Closed): required.
-- Affected asset: required, at most 100 characters.
-- Date detected: required, **cannot be later than today**.
-- Description: required, **10 to 2000** characters.
-- Action taken: optional.
-- The reference number is generated automatically as `INC-YYYY-NNNN`.
-- Only the **IT Team Lead** can delete an incident.
-- If the severity is **Critical**, the system shows an alert to notify the Team Lead.
+| Name | Matric No. |
+|------|-----------|
+| Aris Mustaqim bin Al Fital | 2515803 |
+| Muhammad Kamarul Ariffin bin Adlan | 2518099 |
+| Ahmad Faiz bin Zulkepli | 2514291 |
+| Muhammad Syahmi bin Asomuddin | 2519257 |
+| Idlan Mahfudz bin Noor Azman | 2515951 |
+
+Lecturer: Dr. Siti Asma binti Mohammed
 
 ## Troubleshooting
-- **"could not find driver"**: enable `extension=pdo_mysql` in php.ini, then restart your terminal.
-- **"Access denied for user root"**: check `DB_PASSWORD` in `.env`. XAMPP's default password is empty.
-- **The page has no styling**: make sure `public/css/sentinellog.css` was copied.
+
+- **"could not find driver"**: enable the `pdo_mysql` extension in Laragon (Menu → PHP → Extensions), then restart Laragon.
+- **"Access denied for user root"**: check `DB_USERNAME` / `DB_PASSWORD` in `.env`.
+- **The page has no styling**: make sure `public/css/sentinellog.css` exists.
 - **Changes to `.env` do nothing**: run `php artisan config:clear`.
